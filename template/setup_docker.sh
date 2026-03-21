@@ -113,12 +113,18 @@ update_template() {
 }
 
 update_php_path() {
-    if ! grep -q 'lsphpver' "$VHCF"; then
-        error "Template placeholder lsphpver was not found in ${VHCF}"
-        exit 1
+    if grep -Fq 'lsphpver' "$VHCF"; then
+        sed -i "s/lsphpver/${PHP_VER}/" "$VHCF"
+        return
     fi
 
-    sed -i "s/lsphpver/${PHP_VER}/" "$VHCF"
+    if grep -Fq '/fcgi-bin/lsphp</path>' "$VHCF"; then
+        log "Notice: ${VHCF} uses static /fcgi-bin/lsphp path; no placeholder replacement needed."
+        return
+    fi
+
+    error "Template does not contain supported PHP path markers (lsphpver or /fcgi-bin/lsphp): ${VHCF}"
+    exit 1
 }
 
 create_doc_dir() {
