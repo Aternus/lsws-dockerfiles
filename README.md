@@ -57,6 +57,10 @@ docker run -d --name litespeed -p 7080:7080 -p 80:80 -p 443:443 -it aternus/lite
 
 Tip, you can get rid of `-p 7080:7080` from the command if you don’t need the web admin access.
 
+Default WebAdmin credentials:
+- Username: `admin`
+- Password: `litespeed`
+
 Note: The container will auto-apply a 15-day trial license. Please contact LiteSpeed to extend the trial, or apply your
 own license, [starting from $0](https://www.litespeedtech.com/pricing).
 

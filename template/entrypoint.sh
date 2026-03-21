@@ -57,6 +57,10 @@ ensure_trial_key() {
 apply_permissions() {
     chown 994:994 "${LSDIR}/conf/" -R
     chown 994:1001 "${LSDIR}/admin/conf/" -R
+
+    mkdir -p "${LSDIR}/admin/tmp"
+    chown 994:1001 "${LSDIR}/admin/tmp/" -R
+    chmod 770 "${LSDIR}/admin/tmp/"
 }
 
 is_lsws_running() {
