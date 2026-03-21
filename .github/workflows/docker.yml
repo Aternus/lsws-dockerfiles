@@ -11,7 +11,7 @@ on:
       - master
 env:
   FOLDER: template
-  LSWS_VERSION: 6.3.4
+  LATEST_LSWS_VERSION: 6.3.4
   LATEST_PHP_VERSION: lsphp85
 
 jobs:
@@ -29,7 +29,7 @@ jobs:
       - name: Docker build
         run: |
           cd ${{ env.FOLDER }}
-          bash build.sh --lsws ${{ env.LSWS_VERSION }} --php ${{ matrix.PHP_VERSION }} --arch 'linux/amd64,linux/arm64'
+          bash build.sh --lsws ${{ env.LATEST_LSWS_VERSION }} --php ${{ matrix.PHP_VERSION }} --arch 'linux/amd64,linux/arm64'
       - name: Docker login
         if: ${{ (github.ref == 'refs/heads/master' && github.event_name == 'push') || (github.event_name == 'workflow_dispatch') }}
         run: echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
@@ -40,9 +40,9 @@ jobs:
         if: ${{ (github.ref == 'refs/heads/master' && github.event_name == 'push') || (github.event_name == 'workflow_dispatch') }}
         run: |
           cd ${{ env.FOLDER }}
-          bash build.sh --lsws ${{ env.LSWS_VERSION }} --php ${{ matrix.PHP_VERSION }} --arch 'linux/amd64,linux/arm64' --push
+          bash build.sh --lsws ${{ env.LATEST_LSWS_VERSION }} --php ${{ matrix.PHP_VERSION }} --arch 'linux/amd64,linux/arm64' --push
       - name: Docker build and push latest alias
         if: ${{ ((github.ref == 'refs/heads/master' && github.event_name == 'push') || (github.event_name == 'workflow_dispatch')) && matrix.PHP_VERSION == env.LATEST_PHP_VERSION }}
         run: |
           cd ${{ env.FOLDER }}
-          bash build.sh --lsws ${{ env.LSWS_VERSION }} --php ${{ matrix.PHP_VERSION }} --arch 'linux/amd64,linux/arm64' --tag latest --push
+          bash build.sh --lsws ${{ env.LATEST_LSWS_VERSION }} --php ${{ matrix.PHP_VERSION }} --arch 'linux/amd64,linux/arm64' --tag latest --push
