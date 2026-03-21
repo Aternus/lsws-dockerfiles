@@ -1,34 +1,86 @@
 #!/usr/bin/env bash
+set -euo pipefail
+
 LS_FD='/usr/local/lsws'
 WEBCF="${LS_FD}/conf/httpd_config.xml"
 VHCF="${LS_FD}/conf/templates/docker.xml"
-PHP_VER='lsphp83'
+PHP_VER=''
 
-check_php_input(){
-    if [ -z "${1}" ]; then
-        echo "Use default value ${PHP_VER}"
-    else
-        echo ${1} | grep lsphp >/dev/null
-        if [ ${?} = 0 ]; then
-            PHP_VER=${1}
-        fi
+usage() {
+    cat <<'USAGE'
+Usage:
+  setup_docker.sh <lsphpXX|lsphpX.Y>
+
+Example:
+  setup_docker.sh lsphp84
+USAGE
+}
+
+log() {
+    printf '%s\n' "$*"
+}
+
+error() {
+    printf 'Error: %s\n' "$*" >&2
+}
+
+normalize_php_version() {
+    local raw_version="$1"
+
+    if [[ "$raw_version" =~ ^lsphp([0-9]+)\.([0-9]+)$ ]]; then
+        printf 'lsphp%s%s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
+        return
+    fi
+
+    printf '%s\n' "$raw_version"
+}
+
+parse_args() {
+    if (($# != 1)); then
+        error 'setup_docker.sh requires a PHP version argument.'
+        usage
+        exit 1
+    fi
+
+    if [[ "$1" == '-h' || "$1" == '--help' ]]; then
+        usage
+        exit 0
+    fi
+
+    PHP_VER="$(normalize_php_version "$1")"
+    if [[ ! "$PHP_VER" =~ ^lsphp[0-9]+$ ]]; then
+        error "Unsupported PHP version format: $1"
+        error 'Expected values like lsphp84 or lsphp8.4.'
+        exit 1
     fi
 }
 
-cleanup_listener(){
-    echo 'Remove listeners'
-    grep '<listener>' ${WEBCF} >/dev/null 2>&1
-    if [ ${?} = 0 ]; then
-        FIRST_LINE_NUM=$(grep -n -m 1 '<listener>' ${WEBCF} | awk -F ':' '{print $1}')
-        LAST_LINE_NUM=$(grep -n '</listener>' ${WEBCF} | tail -n 1 | awk -F ':' '{print $1}')
-        echo 'Remove the default listener from serevr config'
-        sed -i "${FIRST_LINE_NUM},${LAST_LINE_NUM}d" ${WEBCF}
-    else
-        echo "<listener> does not found, skip!"
-    fi    
+require_file() {
+    local file_path="$1"
+    if [[ ! -f "$file_path" ]]; then
+        error "Required file not found: ${file_path}"
+        exit 1
+    fi
 }
 
-update_listener(){
+cleanup_listener() {
+    local first_line_num=''
+    local last_line_num=''
+
+    log 'Removing default listeners from server config'
+
+    if ! grep -q '<listener>' "$WEBCF"; then
+        log 'Notice: no <listener> block found in server config; skipping removal.'
+        return
+    fi
+
+    first_line_num="$(grep -n -m 1 '<listener>' "$WEBCF" | cut -d ':' -f 1)"
+    last_line_num="$(grep -n '</listener>' "$WEBCF" | tail -n 1 | cut -d ':' -f 1)"
+
+    sed -i "${first_line_num},${last_line_num}d" "$WEBCF"
+}
+
+update_listener() {
     sed -i '/<listenerList>/a\
     <listener> \
       <name>HTTP</name> \
@@ -43,43 +95,46 @@ update_listener(){
       <keyFile>/usr/local/lsws/admin/conf/webadmin.key</keyFile> \
       <certFile>/usr/local/lsws/admin/conf/webadmin.crt</certFile> \
     </listener>
-' ${WEBCF}
+' "$WEBCF"
 }
 
-update_template(){
-    sed -i '/<vhTemplateList>/a\
-    <vhTemplate> \
-      <name>docker</name> \
-      <templateFile>$SERVER_ROOT/conf/templates/docker.xml</templateFile> \
-      <listeners>HTTP, HTTPS</listeners> \
-      <member> \
-        <vhName>localhost</vhName> \
-        <vhDomain>*, localhost</vhDomain> \
-      </member> \
+update_template() {
+    sed -i "/<vhTemplateList>/a\\
+    <vhTemplate> \\
+      <name>docker</name> \\
+      <templateFile>\\\$SERVER_ROOT/conf/templates/docker.xml</templateFile> \\
+      <listeners>HTTP, HTTPS</listeners> \\
+      <member> \\
+        <vhName>localhost</vhName> \\
+        <vhDomain>*, localhost</vhDomain> \\
+      </member> \\
     </vhTemplate>
-' ${WEBCF}
+" "$WEBCF"
 }
 
-php_path(){
-    if [ -f ${VHCF} ]; then
-        sed -i "s/lsphpver/${1}/" ${VHCF}
-    else
-        echo 'docker.xml template not found!'
+update_php_path() {
+    if ! grep -q 'lsphpver' "$VHCF"; then
+        error "Template placeholder lsphpver was not found in ${VHCF}"
         exit 1
     fi
+
+    sed -i "s/lsphpver/${PHP_VER}/" "$VHCF"
 }
 
-create_doc_fd(){
+create_doc_dir() {
     mkdir -p /var/www/vhosts/localhost/{html,logs,certs}
     chown 1000:1000 /var/www/vhosts/localhost/ -R
 }
 
-main(){
-    check_php_input ${1}
-    php_path ${PHP_VER}
+main() {
+    parse_args "$@"
+    require_file "$WEBCF"
+    require_file "$VHCF"
+    update_php_path
     cleanup_listener
     update_listener
     update_template
-    create_doc_fd
+    create_doc_dir
 }
-main ${1}
+
+main "$@"
