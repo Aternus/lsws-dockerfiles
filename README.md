@@ -38,6 +38,11 @@ Or pull a specific LiteSpeed + PHP tag:
 docker pull aternus/litespeed:6.3.4-lsphp84
 ```
 
+Tag policy:
+- `:latest` is explicitly published from the workflow `LATEST_PHP_VERSION` (currently `lsphp84`).
+- Versioned tags are always published per variant in the format `:<LSWS_VERSION>-<PHP_VERSION>` (example: `:6.3.4-lsphp74`).
+- `:latest` is not a moving result of matrix job completion order.
+
 ### Starting a Container
 
 ```
