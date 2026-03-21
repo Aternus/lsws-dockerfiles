@@ -12,7 +12,7 @@ on:
 env:
   FOLDER: template
   LSWS_VERSION: 6.3.4
-  LATEST_PHP_VERSION: lsphp84
+  LATEST_PHP_VERSION: lsphp85
 
 jobs:
   test:
