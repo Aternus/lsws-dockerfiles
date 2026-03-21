@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 USER='nobody'
 GROUP='nogroup'
 ADMIN_PASS='litespeed'
@@ -111,15 +112,15 @@ lsws_restart(){
     ${LSDIR}/bin/lswsctrl start
 }
 
-check_input ${1}
-while [ ! -z "${1}" ]; do
-    case ${1} in
+check_input "${1:-}"
+while [ -n "${1:-}" ]; do
+    case "${1}" in
         -[lL] | -lsws | --lsws) shift
-            check_input "${1}"
+            check_input "${1:-}"
             LSWS_VERSION="${1}"
             ;;
         -[aA] | -arch | --arch) shift
-            check_input "${1}"
+            check_input "${1:-}"
             ARCH="${1}"
             ;;
         *)
@@ -143,4 +144,4 @@ main(){
     del_trial
 }
 
-main ${1} ${2}
+main "${1:-}" "${2:-}"
